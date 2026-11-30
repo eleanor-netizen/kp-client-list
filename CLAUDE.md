@@ -7,6 +7,8 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2â€
 ## Hard rules
 - **Client names must never be committed to this repo.** The repo is public (GitHub Pages).
   All personal data lives only in the browser's `localStorage`. Use made-up names in tests/screenshots, and never commit them.
+- **Laptop only** (owner's decision): design and test for a laptop browser with a mouse.
+  The existing phone layout and touch code can stay, but don't spend effort on mobile.
 - Plain HTML/CSS/JS in a single `index.html`. No frameworks, no build step, no server, no database.
 - Hosted on GitHub Pages from the `main` branch, root folder: https://eleanor-netizen.github.io/kp-client-list/
 - Main screen shows only: date, the list (asterisk spot, name, faint notes), counter,
@@ -16,6 +18,7 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2â€
 ## How it works
 - Three things: **client list**, **today's page**, **past pages**.
 - Tap a name to cross it off (animated pen stroke), and tap again to undo. Crossed-off names stay in place.
+- Compact list (owner asked to see more at once): 40px rows, 21px handwriting names, 12px notes.
 - Asterisk spot left of each name: tap for a bold `*` (priority today). Visual flag only, no reordering.
 - Faint "last touched" note per name, from past pages: "today" / "yesterday" / "N days" / "never".
   Soft highlight at 7+ days ("never" is highlighted only once the client has been on the list 7+ days).
@@ -43,6 +46,10 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2â€
   Ties keep the list order.
 - Last touched order uses past pages only, so crossing someone off today never makes the list jump.
 - The chosen order, and each option's direction, is remembered (`order`, `reversed: {pub, touched}`).
+- **Drag to reorder on today's page, in "My order" only.** With a mouse, press on a name and move it at least 6px to drag.
+  A plain click still crosses off, and the click that ends a drag is ignored. This changes the client list order,
+  the same as dragging on Edit list. In Pub date or Last touched order, dragging is off.
+  (Touch: press and hold ~0.45s, then drag. Quick swipes still scroll.)
 
 ## Edit list
 - Paste box: one name per line, then "Add to list". Strips bullets and numbering, and skips duplicates (case-insensitive).
