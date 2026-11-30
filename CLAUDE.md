@@ -48,9 +48,26 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2�
 - Paste box: one name per line, then "Add to list". Strips bullets and numbering, and skips duplicates (case-insensitive).
 - Rename inline, remove (simple confirm), drag the ⋮⋮ handle to reorder (arrow keys also work), set next-book month/year.
 
+## Past pages (link on today's page)
+- Toggle "Show: Pages · Clients" (choice remembered as `pastView`).
+- **Pages view**: read-only, newest first, showing each page's date, "N of M done", and every client on that page:
+  crossed-off names struck through, priorities with a bold `*` in the margin. Shows 20 pages, then "Show older pages".
+- **Clients view**: one row per client on the current list, longest gap first ("never" at the top).
+  Each row shows "6 days ago" / "Today" / "Yesterday" / "Never" and "N of 30 days". Today's page counts.
+  Soft highlight at 7+ days, using the same rule as today's page.
+
+## Extras
+- **Tear-off animation**: a copy of the sheet (ragged top edge) tilts and falls off the screen, and the fresh page fades in.
+  Skipped when the device asks for reduced motion.
+- **All done**: when the last client is crossed off, a small green "All done ✓" stamp appears for about 3 seconds, then fades.
+- **Backup** (bottom of Edit list): "Export backup" downloads `client-checklist-backup-YYYY-MM-DD.json`
+  as `{ app: "daily-client-checklist", exportedAt, data: <state> }`. "Import backup" checks the file and
+  asks once before replacing everything. The previous data is kept under `dailyClientChecklist.v1.beforeImport`.
+  Backup files contain client names, so they must never go in the repo.
+
 ## Data (localStorage key `dailyClientChecklist.v1`)
 ```
-{ version, order: "mine"|"pub"|"touched", reversed: { pub: bool, touched: bool },
+{ version, order: "mine"|"pub"|"touched", reversed: { pub: bool, touched: bool }, pastView: "pages"|"clients",
   clients: [{ id, name, pub: "YYYY-MM"|null, added: "YYYY-MM-DD" }],
   today:   { date, crossed: [id], starred: [id] },
   past:    [{ date, tornAt, clients: [{ id, name, crossed, starred }] }] }   // newest first
@@ -63,4 +80,4 @@ multiple lists/categories, charts or stats beyond the Clients view.
 
 ## Build status
 - [x] Core: today's page, cross off, asterisks, tear off (saved), Edit list with paste box, pub dates + order switch (my order / pub date / last touched, flippable)
-- [ ] Past pages (Pages view + Clients view), tear-off animation, "All done" moment, Export/Import backup
+- [x] Past pages (Pages view + Clients view), tear-off animation, "All done" moment, Export/Import backup

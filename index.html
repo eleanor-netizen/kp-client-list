@@ -93,6 +93,7 @@
     border-bottom: 1px solid var(--rule);
   }
   .order-switch button {
+    -webkit-tap-highlight-color: transparent;
     background: none;
     border: 0;
     padding: 6px 4px;
@@ -337,18 +338,140 @@
     line-height: 1.4;
   }
   [hidden] { display: none !important; }
+  button:focus { outline: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #9fb6d1; outline-offset: 2px; border-radius: 4px; }
+
+  .done-link { color: var(--ink); font-size: 16px; padding: 8px 0; text-underline-offset: 3px; }
+
+  /* ---------- Past pages ---------- */
+  .ppage {
+    padding: 14px 18px 12px 66px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .ppage-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 4px;
+  }
+  .ppage h2 {
+    font-family: var(--hand);
+    font-weight: normal;
+    font-size: 22px;
+    margin: 0;
+  }
+  .ppage .pcount { font-size: 13px; color: var(--faint); }
+  .ppage ul { list-style: none; margin: 0; padding: 0; }
+  .ppage li {
+    font-family: var(--hand);
+    font-size: 19px;
+    line-height: 1.5;
+    position: relative;
+  }
+  .ppage li.x .n {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    color: #5b6678;
+  }
+  .ppage li.s .n { font-weight: bold; }
+  .ppage li.s::before {
+    content: "*";
+    position: absolute;
+    left: -36px;
+    width: 24px;
+    text-align: center;
+    font-family: var(--serif);
+    font-weight: bold;
+    font-size: 22px;
+  }
+  .more { padding: 18px 18px 4px 66px; }
+  .btn-quiet {
+    min-height: 44px;
+    padding: 0 16px;
+    margin: 6px 8px 0 0;
+    background: transparent;
+    border: 1.5px solid #b9ae92;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .btn-quiet:hover { background: rgba(185,174,146,.14); }
+  .crow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2px 14px;
+    padding: 12px 18px 10px 66px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .crow.stale { background: rgba(248, 226, 184, .55); }
+  .crow .n { font-family: var(--hand); font-size: 22px; }
+  .crow .meta { font-size: 14px; color: var(--faint); white-space: nowrap; }
+  .crow.stale .meta .ago-c { color: var(--stale-ink); }
+
+  /* ---------- Tear-off animation ---------- */
+  .torn {
+    position: fixed;
+    z-index: 10;
+    margin: 0;
+    pointer-events: none;
+    transform-origin: 12% 0;
+    animation: tear .75s cubic-bezier(.45, 0, .8, .4) forwards;
+  }
+  @keyframes tear {
+    0%   { transform: none; }
+    22%  { transform: rotate(-2.5deg) translateY(4px); }
+    100% { transform: translate(-60px, 105vh) rotate(-16deg); opacity: .3; }
+  }
+  .sheet.fresh { animation: fresh .45s ease-out; }
+  @keyframes fresh { from { opacity: .4; } to { opacity: 1; } }
+
+  /* ---------- "All done" stamp ---------- */
+  .stamp {
+    position: absolute;
+    top: 74px;
+    right: 22px;
+    z-index: 3;
+    padding: 4px 14px 2px;
+    border: 3px double #4f7d62;
+    border-radius: 10px;
+    color: #4f7d62;
+    font-family: var(--hand);
+    font-size: 26px;
+    background: rgba(253, 248, 227, .85);
+    pointer-events: none;
+    opacity: 0;
+    transform: rotate(-8deg);
+  }
+  .stamp.show { animation: stamp 2.8s ease-out forwards; }
+  @keyframes stamp {
+    0%   { opacity: 0; transform: rotate(-8deg) scale(1.6); }
+    12%  { opacity: .95; transform: rotate(-8deg) scale(1); }
+    75%  { opacity: .95; transform: rotate(-8deg) scale(1); }
+    100% { opacity: 0; transform: rotate(-8deg) scale(1); }
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
 
   @media (max-width: 480px) {
     body { padding: 8px 6px 30px; }
     .sheet::before { left: 40px; }
     .star { flex-basis: 40px; }
-    .sheet-head, .order-switch, .foot, .section, .empty { padding-left: 52px; padding-right: 12px; }
+    .sheet-head, .order-switch, .foot, .section, .empty, .ppage, .more, .crow { padding-left: 52px; padding-right: 12px; }
+    .ppage li.s::before { left: -40px; }
+    .stamp { top: 66px; right: 12px; }
     .entry { padding-left: 12px; padding-right: 10px; }
     .erow { grid-template-columns: 40px 1fr auto; padding-right: 12px; }
     .date, .view-title { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
+    .stamp.show { opacity: .95; }
   }
 </style>
 </head>
@@ -367,6 +490,8 @@
       <h1 class="date" id="today-date"></h1>
       <div class="counter" id="counter"></div>
     </div>
+    <div class="stamp" id="stamp" aria-hidden="true">All done ✓</div>
+    <div class="sr-only" id="announce" aria-live="polite"></div>
     <div class="order-switch" id="order-switch" hidden>
       Order:
       <button type="button" data-order="mine">My order</button>
@@ -381,6 +506,7 @@
     <div class="foot">
       <button type="button" class="tear" id="tear-btn">Tear off page</button>
       <nav class="links">
+        <a href="#past">Past pages</a>
         <a href="#edit">Edit list</a>
       </nav>
     </div>
@@ -390,7 +516,7 @@
   <main class="sheet" id="view-edit" hidden>
     <div class="sheet-head">
       <h1 class="view-title">Edit list</h1>
-      <a href="#" style="color:var(--ink);font-size:16px;padding:8px 0">Done</a>
+      <a href="#" class="done-link">Done</a>
     </div>
     <div class="section" id="edit-list-intro">
       <p class="hint">Click a name to rename it. Drag <span aria-hidden="true">⋮⋮</span> to reorder. Set a client's next book date with the month and year boxes.</p>
@@ -402,6 +528,33 @@
       <textarea id="add-box" spellcheck="false" aria-label="Client names, one per line"></textarea>
       <button type="button" class="btn" id="add-btn">Add to list</button>
       <span class="flash" id="add-flash"></span>
+    </div>
+    <div class="section">
+      <h3>Backup</h3>
+      <p class="hint">Your list and history are saved only in this browser. Every so often, export a backup to keep a copy safe.
+        To move to another device, export here and import on the other one.</p>
+      <button type="button" class="btn-quiet" id="export-btn">Export backup</button>
+      <button type="button" class="btn-quiet" id="import-btn">Import backup</button>
+      <input type="file" id="import-file" hidden>
+      <p class="flash" id="backup-flash" style="margin:10px 0 0"></p>
+    </div>
+  </main>
+
+  <!-- ===== Past pages ===== -->
+  <main class="sheet" id="view-past" hidden>
+    <div class="sheet-head">
+      <h1 class="view-title">Past pages</h1>
+      <a href="#" class="done-link">Done</a>
+    </div>
+    <div class="order-switch" id="past-switch">
+      Show:
+      <button type="button" data-pv="pages">Pages</button>
+      <span class="opt">· <button type="button" data-pv="clients">Clients</button></span>
+    </div>
+    <div id="past-pages"></div>
+    <div id="past-clients" hidden></div>
+    <div class="empty" id="past-empty" hidden>
+      No past pages yet.<br>When you tear off a page, it's kept here.
     </div>
   </main>
 </div>
@@ -435,7 +588,7 @@
     return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
   function freshPage() { return { date: todayStr(), crossed: [], starred: [] }; }
-  function defaults() { return { version: 1, clients: [], today: freshPage(), past: [], order: 'mine', reversed: { pub: false, touched: false } }; }
+  function defaults() { return { version: 1, clients: [], today: freshPage(), past: [], order: 'mine', reversed: { pub: false, touched: false }, pastView: 'pages' }; }
 
   function isDateStr(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
   function isPubStr(s) { return typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s); }
@@ -471,6 +624,7 @@
       });
     }
     out.order = (s.order === 'pub' || s.order === 'touched') ? s.order : 'mine';
+    out.pastView = s.pastView === 'clients' ? 'clients' : 'pages';
     if (s.reversed && typeof s.reversed === 'object') {
       out.reversed = { pub: !!s.reversed.pub, touched: !!s.reversed.touched };
     }
@@ -663,6 +817,51 @@
     var ids = new Set(state.clients.map(function (c) { return c.id; }));
     var done = state.today.crossed.filter(function (id) { return ids.has(id); }).length;
     elCounter.textContent = state.clients.length ? done + ' of ' + state.clients.length + ' done' : '';
+    return done;
+  }
+
+  // A brief "All done" stamp when the last client is crossed off.
+  function showAllDone() {
+    var st = document.getElementById('stamp');
+    st.classList.remove('show');
+    void st.offsetWidth; // restart the animation
+    st.classList.add('show');
+    document.getElementById('announce').textContent = 'All done for today.';
+  }
+  function hideAllDone() {
+    document.getElementById('stamp').classList.remove('show');
+    document.getElementById('announce').textContent = '';
+  }
+
+  // The tear-off: a copy of the current sheet falls away, revealing the fresh page underneath.
+  function animateTear() {
+    var sheet = document.getElementById('view-today');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || sheet.hidden) return;
+    var r = sheet.getBoundingClientRect();
+    var clone = sheet.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+    clone.querySelectorAll('.stamp').forEach(function (el) { el.remove(); });
+    clone.setAttribute('aria-hidden', 'true');
+    clone.inert = true;
+    clone.classList.add('torn');
+    clone.style.left = r.left + 'px';
+    clone.style.top = r.top + 'px';
+    clone.style.width = r.width + 'px';
+    clone.style.height = r.height + 'px';
+    // a ragged, perforated top edge
+    var pts = [], n = 40;
+    for (var i = 0; i <= n; i++) pts.push((i / n * 100).toFixed(2) + '% ' + (i % 2 ? 0 : 5) + 'px');
+    clone.style.clipPath = 'polygon(' + pts.join(',') + ',100% 100%,0 100%)';
+    document.body.appendChild(clone);
+    var gone = false;
+    function cleanup() { if (!gone) { gone = true; clone.remove(); } }
+    clone.addEventListener('animationend', cleanup);
+    setTimeout(cleanup, 1500);
+    sheet.classList.remove('fresh');
+    void sheet.offsetWidth;
+    sheet.classList.add('fresh');
   }
 
   function toggleIn(arr, id) {
@@ -684,7 +883,8 @@
       var x = toggleIn(state.today.crossed, id);
       li.classList.toggle('crossed', x);
       li.querySelector('.entry').setAttribute('aria-pressed', String(x));
-      updateCounter();
+      var done = updateCounter();
+      if (x && done === state.clients.length) showAllDone();
     }
     save();
   });
@@ -701,6 +901,8 @@
   });
 
   document.getElementById('tear-btn').addEventListener('click', function () {
+    animateTear();   // copies the old page first, so it must run before the page is reset
+    hideAllDone();
     tearOff();
     renderToday();
     window.scrollTo(0, 0);
@@ -886,20 +1088,197 @@
     renderEdit();
   });
 
+  // ---------- Past pages ----------
+  var PAGE_BATCH = 20;
+  var pagesShown = PAGE_BATCH;
+
+  function formatPageDate(ds) {
+    var p = ds.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function renderPast() {
+    var sw = document.getElementById('past-switch');
+    sw.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.pv === state.pastView));
+    });
+    var showPages = state.pastView === 'pages';
+    document.getElementById('past-pages').hidden = !showPages;
+    document.getElementById('past-clients').hidden = showPages;
+    document.getElementById('past-empty').hidden = !(showPages && state.past.length === 0);
+    if (showPages) renderPastPages(); else renderPastClients();
+  }
+
+  // Pages view: read-only, newest first.
+  function renderPastPages() {
+    var box = document.getElementById('past-pages');
+    box.textContent = '';
+    state.past.slice(0, pagesShown).forEach(function (pg) {
+      var sec = el('section', 'ppage');
+      var head = el('div', 'ppage-head');
+      head.appendChild(el('h2', '', formatPageDate(pg.date)));
+      var done = pg.clients.filter(function (c) { return c.crossed; }).length;
+      head.appendChild(el('span', 'pcount', done + ' of ' + pg.clients.length + ' done'));
+      sec.appendChild(head);
+      var ul = el('ul');
+      pg.clients.forEach(function (c) {
+        var li = el('li', (c.crossed ? 'x' : '') + (c.starred ? ' s' : ''));
+        li.appendChild(el('span', 'n', c.name));
+        var bits = [];
+        if (c.crossed) bits.push('crossed off');
+        if (c.starred) bits.push('priority');
+        if (bits.length) li.appendChild(el('span', 'sr-only', ' (' + bits.join(', ') + ')'));
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+      box.appendChild(sec);
+    });
+    if (state.past.length > pagesShown) {
+      var more = el('div', 'more');
+      var b = el('button', 'btn-quiet', 'Show older pages');
+      b.type = 'button';
+      b.addEventListener('click', function () { pagesShown += PAGE_BATCH; renderPastPages(); });
+      more.appendChild(b);
+      box.appendChild(more);
+    }
+  }
+
+  // Clients view: who have I gone longest without crossing off?
+  function renderPastClients() {
+    var box = document.getElementById('past-clients');
+    box.textContent = '';
+    var todayN = dayNum(state.today.date);
+    var last = new Map(), days = new Map();
+    function mark(id, dn) {
+      if (!(last.get(id) >= dn)) last.set(id, dn);
+      if (todayN - dn < 30) {
+        if (!days.has(id)) days.set(id, new Set());
+        days.get(id).add(dn);
+      }
+    }
+    state.past.forEach(function (pg) {
+      var dn = dayNum(pg.date);
+      pg.clients.forEach(function (c) { if (c.crossed) mark(c.id, dn); });
+    });
+    state.today.crossed.forEach(function (id) { mark(id, todayN); }); // today's page counts too
+
+    var rows = state.clients.map(function (c, i) {
+      var dn = last.get(c.id);
+      var gap = dn === undefined ? Infinity : todayN - dn;
+      var stale = dn === undefined ? (todayN - dayNum(c.added) >= 7) : gap >= 7;
+      return { c: c, i: i, gap: gap, stale: stale, count: days.has(c.id) ? days.get(c.id).size : 0 };
+    });
+    rows.sort(function (a, b) { return (b.gap - a.gap) || (a.i - b.i); });
+
+    rows.forEach(function (r) {
+      var row = el('div', 'crow' + (r.stale ? ' stale' : ''));
+      row.appendChild(el('span', 'n', r.c.name));
+      var ago = r.gap === Infinity ? 'Never' : r.gap === 0 ? 'Today' : r.gap === 1 ? 'Yesterday' : r.gap + ' days ago';
+      var meta = el('span', 'meta');
+      meta.appendChild(el('span', 'ago-c', ago));
+      meta.appendChild(document.createTextNode(' · ' + r.count + ' of 30 days'));
+      row.appendChild(meta);
+      box.appendChild(row);
+    });
+    if (!rows.length) {
+      var e = el('div', 'empty');
+      e.textContent = 'Your list is empty.';
+      box.appendChild(e);
+    }
+  }
+
+  document.getElementById('past-switch').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-pv]');
+    if (!b) return;
+    state.pastView = b.dataset.pv;
+    save();
+    renderPast();
+  });
+
+  // ---------- Backup ----------
+  function backupFlash(msg) { document.getElementById('backup-flash').textContent = msg; }
+
+  document.getElementById('export-btn').addEventListener('click', function () {
+    var file = { app: 'daily-client-checklist', exportedAt: new Date().toISOString(), data: state };
+    var blob = new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'client-checklist-backup-' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    backupFlash('Backup downloaded. Keep it somewhere safe, like your computer or cloud drive (not on GitHub).');
+  });
+
+  document.getElementById('import-btn').addEventListener('click', function () {
+    var inp = document.getElementById('import-file');
+    inp.value = '';
+    inp.click();
+  });
+
+  document.getElementById('import-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed;
+      try { parsed = JSON.parse(reader.result); } catch (err) { parsed = null; }
+      var data = parsed && parsed.app === 'daily-client-checklist' ? parsed.data : null;
+      if (!data || !Array.isArray(data.clients)) {
+        backupFlash("That file doesn't look like a backup from this app, so nothing was changed.");
+        return;
+      }
+      var incoming = normalize(data);
+      var when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'an earlier date';
+      var ok = window.confirm('Load the backup from ' + when + '?\n\n' +
+        incoming.clients.length + ' clients and ' + incoming.past.length + ' past pages.\n\n' +
+        'This replaces what is in this browser now.');
+      if (!ok) { backupFlash('Nothing was changed.'); return; }
+      // keep one safety copy of what was here before
+      try { localStorage.setItem(KEY + '.beforeImport', JSON.stringify(state)); } catch (err) {}
+      state = incoming;
+      checkNewDay();
+      save();
+      renderEdit();
+      backupFlash('Backup loaded: ' + state.clients.length + ' clients and ' + state.past.length + ' past pages.');
+    };
+    reader.onerror = function () { backupFlash("Couldn't read that file, so nothing was changed."); };
+    reader.readAsText(f);
+  });
+
   // ---------- Switching screens ----------
+  function currentView() {
+    return location.hash === '#edit' ? 'edit' : location.hash === '#past' ? 'past' : 'today';
+  }
+  function renderCurrent() {
+    var v = currentView();
+    if (v === 'edit') renderEdit(); else if (v === 'past') renderPast(); else renderToday();
+  }
   function route() {
     checkNewDay();
-    var v = location.hash === '#edit' ? 'edit' : 'today';
+    var v = currentView();
     document.getElementById('view-today').hidden = v !== 'today';
     document.getElementById('view-edit').hidden = v !== 'edit';
+    document.getElementById('view-past').hidden = v !== 'past';
     document.getElementById('add-flash').textContent = '';
-    if (v === 'edit') renderEdit(); else renderToday();
+    document.getElementById('backup-flash').textContent = '';
+    pagesShown = PAGE_BATCH;
+    hideAllDone();
+    renderCurrent();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 
   // A tab left open overnight: check for a new day when you come back, and once a minute.
-  function refreshIfNewDay() { if (checkNewDay() && location.hash !== '#edit') renderToday(); }
+  function refreshIfNewDay() { if (checkNewDay() && currentView() !== 'edit') renderCurrent(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshIfNewDay(); });
   window.addEventListener('focus', refreshIfNewDay);
   setInterval(refreshIfNewDay, 60 * 1000);
@@ -908,7 +1287,7 @@
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY) return;
     state = load();
-    if (location.hash !== '#edit') renderToday();
+    if (currentView() !== 'edit') renderCurrent(); // don't redraw Edit list under someone typing
   });
 
   route();
