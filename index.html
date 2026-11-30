@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Daily Clients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  /* Client names are NEVER stored in this file or anywhere in the repo.
+     Everything personal lives in the browser's localStorage only. */
+  :root {
+    --desk: #e8e2d2;
+    --paper: #fdf8e3;
+    --ink: #22314a;
+    --faint: #8f8a78;
+    --rule: #cfdcea;
+    --margin: #e9aaa4;
+    --stale-bg: #f8e2b8;
+    --stale-ink: #8a5a14;
+    --binding: #5b4a3a;
+    --hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --row: 52px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: var(--serif);
+    min-height: 100vh;
+    padding: 16px 12px 40px;
+  }
+  button { font: inherit; color: inherit; }
+  .pad {
+    max-width: 580px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .binding {
+    height: 22px;
+    background: var(--binding);
+    border-radius: 6px 6px 0 0;
+    box-shadow: 0 2px 0 rgba(0,0,0,.15);
+  }
+  .sheet {
+    background: var(--paper);
+    box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 6px 18px rgba(60,45,20,.14);
+    position: relative;
+    padding: 0 0 22px;
+    min-height: 70vh;
+  }
+  /* the red margin line */
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 52px;
+    width: 1.5px;
+    background: var(--margin);
+    opacity: .8;
+    pointer-events: none;
+  }
+  .sheet-head {
+    padding: 22px 18px 10px 66px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 14px;
+  }
+  .date {
+    font-family: var(--hand);
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 0;
+    font-weight: normal;
+  }
+  .counter {
+    font-size: 15px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .order-switch {
+    padding: 8px 18px 6px 66px;
+    font-size: 14px;
+    color: var(--faint);
+    border-bottom: 1px solid var(--rule);
+  }
+  .order-switch button {
+    background: none;
+    border: 0;
+    padding: 6px 4px;
+    cursor: pointer;
+    color: var(--faint);
+  }
+  .order-switch button[aria-pressed="true"] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- Today's list ---------- */
+  .list { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: flex;
+    align-items: stretch;
+    min-height: var(--row);
+    border-bottom: 1px solid var(--rule);
+  }
+  .star {
+    flex: 0 0 52px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1;
+    padding: 10px 0 0;
+    color: var(--ink);
+    opacity: .14;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .star:hover { opacity: .3; }
+  .row.starred .star { opacity: 1; font-weight: bold; }
+  .entry {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+    padding: 10px 16px 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .name {
+    font-family: var(--hand);
+    font-size: 25px;
+    line-height: 1.25;
+    /* the pen stroke: a background line that grows from left to right */
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-repeat: no-repeat;
+    background-position: 0 60%;
+    background-size: 0% 2.5px;
+    transition: background-size .32s ease-out, color .32s;
+  }
+  .row.crossed .name {
+    background-size: 100% 2.5px;
+    color: #5b6678;
+  }
+  .row.starred .name { font-weight: bold; }
+  .notes {
+    display: inline-flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .ago.stale {
+    background: var(--stale-bg);
+    color: var(--stale-ink);
+    border-radius: 9px;
+    padding: 0 7px;
+  }
+  .row.crossed .ago { display: none; }
+
+  .empty {
+    padding: 28px 18px 28px 66px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--faint);
+  }
+  .empty a { color: var(--ink); }
+
+  .foot {
+    padding: 26px 18px 0 66px;
+  }
+  .tear {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    background: transparent;
+    border: 1.5px dashed #b9ae92;
+    border-radius: 6px;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .tear:hover { background: rgba(185,174,146,.12); }
+  .links {
+    margin-top: 18px;
+    display: flex;
+    gap: 22px;
+    font-size: 16px;
+  }
+  .links a {
+    color: var(--ink);
+    padding: 8px 0;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(34,49,74,.35);
+  }
+
+  /* ---------- Edit list ---------- */
+  .view-title {
+    font-family: var(--hand);
+    font-weight: normal;
+    font-size: 30px;
+    margin: 0;
+  }
+  .section {
+    padding: 18px 18px 6px 66px;
+  }
+  .section h3 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  .hint { color: var(--faint); font-size: 14px; margin: 0 0 10px; line-height: 1.45; }
+  .elist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .erow {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    grid-template-areas: "handle name remove" "handle pub pub";
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 18px 8px 0;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .erow.dragging {
+    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    position: relative;
+    z-index: 2;
+  }
+  .handle {
+    grid-area: handle;
+    background: none;
+    border: 0;
+    height: 100%;
+    min-height: 48px;
+    cursor: grab;
+    touch-action: none;
+    color: var(--faint);
+    font-size: 22px;
+    letter-spacing: -3px;
+  }
+  .handle:active { cursor: grabbing; }
+  .ename {
+    grid-area: name;
+    font-family: var(--hand);
+    font-size: 22px;
+    border: 0;
+    border-bottom: 1px dashed transparent;
+    background: transparent;
+    color: var(--ink);
+    padding: 4px 2px;
+    min-width: 0;
+    width: 100%;
+  }
+  .ename:hover, .ename:focus { border-bottom-color: #b9ae92; outline: none; }
+  .epub {
+    grid-area: pub;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--faint);
+  }
+  .epub select {
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: rgba(255,255,255,.55);
+    border: 1px solid #d7cfb8;
+    border-radius: 5px;
+    padding: 4px 4px;
+  }
+  .eremove {
+    grid-area: remove;
+    background: none;
+    border: 0;
+    color: var(--faint);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 8px 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .eremove:hover { color: #9c3b30; }
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    font-family: var(--hand);
+    font-size: 21px;
+    line-height: 30px;
+    color: var(--ink);
+    border: 1px solid #d7cfb8;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background:
+      repeating-linear-gradient(transparent 0 29px, var(--rule) 29px 30px) local,
+      rgba(255,255,255,.5);
+    background-position: 0 5px;
+    resize: vertical;
+  }
+  .btn {
+    margin-top: 10px;
+    min-height: 46px;
+    padding: 0 20px;
+    background: var(--ink);
+    color: var(--paper);
+    border: 0;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .flash { margin-left: 12px; color: var(--faint); font-size: 14px; }
+
+  .warn {
+    max-width: 580px;
+    margin: 0 auto 10px;
+    background: #fbe7c6;
+    color: #6b4a10;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 480px) {
+    body { padding: 8px 6px 30px; }
+    .sheet::before { left: 40px; }
+    .star { flex-basis: 40px; }
+    .sheet-head, .order-switch, .foot, .section, .empty { padding-left: 52px; padding-right: 12px; }
+    .entry { padding-left: 12px; padding-right: 10px; }
+    .erow { grid-template-columns: 40px 1fr auto; padding-right: 12px; }
+    .date, .view-title { font-size: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="warn" id="storage-warn" hidden>
+  Heads up: this browser isn't letting the app save. Anything you do here will be lost when you close the tab.
+  (Private/incognito windows often do this.)
+</div>
+
+<div class="pad">
+  <div class="binding"></div>
+
+  <!-- ===== Today's page ===== -->
+  <main class="sheet" id="view-today">
+    <div class="sheet-head">
+      <h1 class="date" id="today-date"></h1>
+      <div class="counter" id="counter"></div>
+    </div>
+    <div class="order-switch" id="order-switch" hidden>
+      Order:
+      <button type="button" data-order="mine">My order</button> ·
+      <button type="button" data-order="pub">Pub date</button>
+    </div>
+    <ul class="list" id="today-list"></ul>
+    <div class="empty" id="today-empty" hidden>
+      Your list is empty.<br>
+      <a href="#edit">Edit list</a> to add your clients.
+    </div>
+    <div class="foot">
+      <button type="button" class="tear" id="tear-btn">Tear off page</button>
+      <nav class="links">
+        <a href="#edit">Edit list</a>
+      </nav>
+    </div>
+  </main>
+
+  <!-- ===== Edit list ===== -->
+  <main class="sheet" id="view-edit" hidden>
+    <div class="sheet-head">
+      <h1 class="view-title">Edit list</h1>
+      <a href="#" style="color:var(--ink);font-size:16px;padding:8px 0">Done</a>
+    </div>
+    <div class="section" id="edit-list-intro">
+      <p class="hint">Click a name to rename it. Drag <span aria-hidden="true">⋮⋮</span> to reorder. Set a client's next book date with the month and year boxes.</p>
+    </div>
+    <ul class="elist" id="edit-list"></ul>
+    <div class="section">
+      <h3>Add clients</h3>
+      <p class="hint">Type or paste names, one per line.</p>
+      <textarea id="add-box" spellcheck="false" aria-label="Client names, one per line"></textarea>
+      <button type="button" class="btn" id="add-btn">Add to list</button>
+      <span class="flash" id="add-flash"></span>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Storage ----------
+  // Everything is kept under one key in this browser's localStorage.
+  var KEY = 'dailyClientChecklist.v1';
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  var storageOk = (function () {
+    try { localStorage.setItem('__dcc_test', '1'); localStorage.removeItem('__dcc_test'); return true; }
+    catch (e) { return false; }
+  })();
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  // Local date as "YYYY-MM-DD" (device time zone, new day at midnight).
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  // Whole-day number for a "YYYY-MM-DD" string (safe across daylight saving changes).
+  function dayNum(s) {
+    var p = s.split('-').map(Number);
+    return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5);
+  }
+  function newId() {
+    return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function freshPage() { return { date: todayStr(), crossed: [], starred: [] }; }
+  function defaults() { return { version: 1, clients: [], today: freshPage(), past: [], order: 'mine' }; }
+
+  function isDateStr(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function isPubStr(s) { return typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s); }
+
+  // Clean up anything loaded from storage (or a backup file) so the app never trips over bad data.
+  function normalize(s) {
+    var out = defaults();
+    if (!s || typeof s !== 'object') return out;
+    if (Array.isArray(s.clients)) {
+      var seen = {};
+      out.clients = s.clients.filter(function (c) {
+        if (!c || typeof c.id !== 'string' || typeof c.name !== 'string' || seen[c.id]) return false;
+        seen[c.id] = true; return true;
+      }).map(function (c) {
+        return { id: c.id, name: c.name, pub: isPubStr(c.pub) ? c.pub : null, added: isDateStr(c.added) ? c.added : todayStr() };
+      });
+    }
+    if (s.today && isDateStr(s.today.date)) {
+      out.today = {
+        date: s.today.date,
+        crossed: Array.isArray(s.today.crossed) ? s.today.crossed.filter(function (x) { return typeof x === 'string'; }) : [],
+        starred: Array.isArray(s.today.starred) ? s.today.starred.filter(function (x) { return typeof x === 'string'; }) : []
+      };
+    }
+    if (Array.isArray(s.past)) {
+      out.past = s.past.filter(function (p) { return p && isDateStr(p.date) && Array.isArray(p.clients); }).map(function (p) {
+        return {
+          date: p.date,
+          tornAt: typeof p.tornAt === 'number' ? p.tornAt : 0,
+          clients: p.clients.filter(function (c) { return c && typeof c.id === 'string' && typeof c.name === 'string'; })
+            .map(function (c) { return { id: c.id, name: c.name, crossed: !!c.crossed, starred: !!c.starred }; })
+        };
+      });
+    }
+    out.order = s.order === 'pub' ? 'pub' : 'mine';
+    return out;
+  }
+
+  function load() {
+    if (!storageOk) return defaults();
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return defaults(); }
+    if (!raw) return defaults();
+    try { return normalize(JSON.parse(raw)); }
+    catch (e) {
+      // Never silently throw away saved data: keep the unreadable copy aside.
+      try { localStorage.setItem(KEY + '.unreadable.' + Date.now(), raw); } catch (e2) {}
+      return defaults();
+    }
+  }
+
+  function save() {
+    if (!storageOk) return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { document.getElementById('storage-warn').hidden = false; }
+  }
+
+  var state = load();
+  if (!storageOk) document.getElementById('storage-warn').hidden = false;
+
+  // ---------- Pages ----------
+  function snapshotToday() {
+    var crossed = new Set(state.today.crossed), starred = new Set(state.today.starred);
+    return {
+      date: state.today.date,
+      tornAt: Date.now(),
+      clients: state.clients.map(function (c) {
+        return { id: c.id, name: c.name, crossed: crossed.has(c.id), starred: starred.has(c.id) };
+      })
+    };
+  }
+  function tearOff() {
+    if (state.clients.length) state.past.unshift(snapshotToday()); // newest first
+    state.today = freshPage();
+    save();
+  }
+  // If the page on the pad is from an earlier day, tear it off automatically.
+  function checkNewDay() {
+    if (state.today.date !== todayStr()) { tearOff(); return true; }
+    return false;
+  }
+
+  // When did I last cross each client off on a past page?
+  function lastTouchedMap() {
+    var last = new Map();
+    state.past.forEach(function (p) {
+      var dn = dayNum(p.date);
+      p.clients.forEach(function (c) {
+        if (c.crossed && !(last.get(c.id) >= dn)) last.set(c.id, dn);
+      });
+    });
+    return last;
+  }
+  function agoNote(client, last, todayN) {
+    var dn = last.get(client.id);
+    if (dn === undefined) {
+      var onListFor = todayN - dayNum(client.added);
+      return { text: 'never', stale: onListFor >= 7 };
+    }
+    var diff = todayN - dn;
+    var text = diff <= 0 ? 'today' : diff === 1 ? 'yesterday' : diff + ' days';
+    return { text: text, stale: diff >= 7 };
+  }
+  function pubLabel(pub) {
+    if (!pub) return '';
+    var p = pub.split('-');
+    return MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+  }
+  function orderedClients() {
+    var list = state.clients.slice();
+    if (state.order === 'pub' && list.some(function (c) { return c.pub; })) {
+      // soonest first; clients with no date go to the bottom (sort is stable, so ties keep my order)
+      list.sort(function (a, b) {
+        var ka = a.pub ? Number(a.pub.replace('-', '')) : Infinity;
+        var kb = b.pub ? Number(b.pub.replace('-', '')) : Infinity;
+        return ka - kb;
+      });
+    }
+    return list;
+  }
+
+  // ---------- Today's page ----------
+  var elList = document.getElementById('today-list');
+  var elCounter = document.getElementById('counter');
+
+  function formatLong(ds) {
+    var p = ds.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderToday() {
+    document.getElementById('today-date').textContent = formatLong(state.today.date);
+    var crossed = new Set(state.today.crossed), starred = new Set(state.today.starred);
+    var last = lastTouchedMap(), todayN = dayNum(state.today.date);
+    var hasPub = state.clients.some(function (c) { return c.pub; });
+
+    var sw = document.getElementById('order-switch');
+    sw.hidden = !hasPub;
+    sw.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.order === state.order));
+    });
+
+    elList.textContent = '';
+    orderedClients().forEach(function (c) {
+      var li = document.createElement('li');
+      li.className = 'row';
+      li.dataset.id = c.id;
+      if (crossed.has(c.id)) li.classList.add('crossed');
+      if (starred.has(c.id)) li.classList.add('starred');
+
+      var star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'star';
+      star.textContent = '*';
+      star.setAttribute('aria-label', 'Priority today: ' + c.name);
+      star.setAttribute('aria-pressed', String(starred.has(c.id)));
+
+      var entry = document.createElement('button');
+      entry.type = 'button';
+      entry.className = 'entry';
+      entry.setAttribute('aria-pressed', String(crossed.has(c.id)));
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = c.name;
+      var notes = document.createElement('span');
+      notes.className = 'notes';
+      if (c.pub) {
+        var pub = document.createElement('span');
+        pub.className = 'pub';
+        pub.textContent = pubLabel(c.pub);
+        pub.title = 'Next book';
+        notes.appendChild(pub);
+      }
+      var a = agoNote(c, last, todayN);
+      var ago = document.createElement('span');
+      ago.className = 'ago' + (a.stale ? ' stale' : '');
+      ago.textContent = a.text;
+      ago.title = 'Last crossed off';
+      notes.appendChild(ago);
+      entry.appendChild(name);
+      entry.appendChild(notes);
+
+      li.appendChild(star);
+      li.appendChild(entry);
+      elList.appendChild(li);
+    });
+
+    document.getElementById('today-empty').hidden = state.clients.length > 0;
+    document.getElementById('tear-btn').hidden = state.clients.length === 0;
+    updateCounter();
+  }
+
+  function updateCounter() {
+    var ids = new Set(state.clients.map(function (c) { return c.id; }));
+    var done = state.today.crossed.filter(function (id) { return ids.has(id); }).length;
+    elCounter.textContent = state.clients.length ? done + ' of ' + state.clients.length + ' done' : '';
+  }
+
+  function toggleIn(arr, id) {
+    var i = arr.indexOf(id);
+    if (i === -1) arr.push(id); else arr.splice(i, 1);
+    return i === -1;
+  }
+
+  elList.addEventListener('click', function (e) {
+    var li = e.target.closest('.row');
+    if (!li) return;
+    if (checkNewDay()) { renderToday(); return; } // page went stale while open
+    var id = li.dataset.id;
+    if (e.target.closest('.star')) {
+      var on = toggleIn(state.today.starred, id);
+      li.classList.toggle('starred', on);
+      li.querySelector('.star').setAttribute('aria-pressed', String(on));
+    } else if (e.target.closest('.entry')) {
+      var x = toggleIn(state.today.crossed, id);
+      li.classList.toggle('crossed', x);
+      li.querySelector('.entry').setAttribute('aria-pressed', String(x));
+      updateCounter();
+    }
+    save();
+  });
+
+  document.getElementById('order-switch').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-order]');
+    if (!b) return;
+    state.order = b.dataset.order;
+    save();
+    renderToday();
+  });
+
+  document.getElementById('tear-btn').addEventListener('click', function () {
+    tearOff();
+    renderToday();
+    window.scrollTo(0, 0);
+  });
+
+  // ---------- Edit list ----------
+  var elEdit = document.getElementById('edit-list');
+
+  function yearOptions(selected) {
+    var now = new Date().getFullYear();
+    var years = [];
+    for (var y = now - 2; y <= now + 6; y++) years.push(y);
+    if (selected && years.indexOf(selected) === -1) { years.push(selected); years.sort(); }
+    return years;
+  }
+  function findClient(id) {
+    for (var i = 0; i < state.clients.length; i++) if (state.clients[i].id === id) return state.clients[i];
+    return null;
+  }
+
+  function renderEdit() {
+    elEdit.textContent = '';
+    document.getElementById('edit-list-intro').hidden = state.clients.length === 0;
+    state.clients.forEach(function (c) {
+      var li = document.createElement('li');
+      li.className = 'erow';
+      li.dataset.id = c.id;
+
+      var h = document.createElement('button');
+      h.type = 'button';
+      h.className = 'handle';
+      h.textContent = '⋮⋮';
+      h.setAttribute('aria-label', 'Drag to reorder ' + c.name + ' (or use arrow keys)');
+
+      var inp = document.createElement('input');
+      inp.className = 'ename';
+      inp.value = c.name;
+      inp.setAttribute('aria-label', 'Client name');
+      inp.autocomplete = 'off';
+
+      var pubY = c.pub ? Number(c.pub.slice(0, 4)) : null;
+      var pubM = c.pub ? Number(c.pub.slice(5, 7)) : null;
+      var wrap = document.createElement('div');
+      wrap.className = 'epub';
+      var lbl = document.createElement('span');
+      lbl.textContent = 'Next book:';
+      var ms = document.createElement('select');
+      ms.className = 'em';
+      ms.setAttribute('aria-label', 'Next book month');
+      ms.add(new Option('Month', ''));
+      MONTHS.forEach(function (m, i) { ms.add(new Option(m, String(i + 1), false, pubM === i + 1)); });
+      var ys = document.createElement('select');
+      ys.className = 'ey';
+      ys.setAttribute('aria-label', 'Next book year');
+      ys.add(new Option('Year', ''));
+      yearOptions(pubY).forEach(function (y) { ys.add(new Option(String(y), String(y), false, pubY === y)); });
+      wrap.appendChild(lbl); wrap.appendChild(ms); wrap.appendChild(ys);
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'eremove';
+      rm.textContent = 'Remove';
+
+      li.appendChild(h); li.appendChild(inp); li.appendChild(rm); li.appendChild(wrap);
+      elEdit.appendChild(li);
+    });
+  }
+
+  // Rename (saved as you type; an emptied name snaps back when you leave the box)
+  elEdit.addEventListener('input', function (e) {
+    if (!e.target.classList.contains('ename')) return;
+    var c = findClient(e.target.closest('.erow').dataset.id);
+    var v = e.target.value.trim();
+    if (c && v) { c.name = v; save(); }
+  });
+  elEdit.addEventListener('focusout', function (e) {
+    if (!e.target.classList.contains('ename')) return;
+    var c = findClient(e.target.closest('.erow').dataset.id);
+    if (c) e.target.value = c.name;
+  });
+  elEdit.addEventListener('keydown', function (e) {
+    if (e.target.classList.contains('ename') && e.key === 'Enter') e.target.blur();
+  });
+
+  // Next book month/year
+  elEdit.addEventListener('change', function (e) {
+    var row = e.target.closest('.erow');
+    if (!row || e.target.tagName !== 'SELECT') return;
+    var c = findClient(row.dataset.id);
+    var ms = row.querySelector('.em'), ys = row.querySelector('.ey');
+    if (e.target === ms && ms.value && !ys.value) {
+      // picking a month first fills in the next year that month comes round
+      var now = new Date();
+      ys.value = String(Number(ms.value) >= now.getMonth() + 1 ? now.getFullYear() : now.getFullYear() + 1);
+    }
+    if (!ms.value) ys.value = '';
+    c.pub = (ms.value && ys.value) ? ys.value + '-' + pad2(Number(ms.value)) : null;
+    save();
+  });
+
+  // Remove
+  elEdit.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('eremove')) return;
+    var id = e.target.closest('.erow').dataset.id;
+    var c = findClient(id);
+    if (!c || !window.confirm('Remove ' + c.name + ' from your list?\n\nTheir past pages will stay as they were.')) return;
+    state.clients = state.clients.filter(function (x) { return x.id !== id; });
+    state.today.crossed = state.today.crossed.filter(function (x) { return x !== id; });
+    state.today.starred = state.today.starred.filter(function (x) { return x !== id; });
+    save();
+    renderEdit();
+  });
+
+  // Drag to reorder (works with mouse and touch), plus arrow keys on the handle
+  function commitOrder() {
+    var ids = Array.prototype.map.call(elEdit.children, function (li) { return li.dataset.id; });
+    var byId = {};
+    state.clients.forEach(function (c) { byId[c.id] = c; });
+    state.clients = ids.map(function (id) { return byId[id]; }).filter(Boolean);
+    save();
+  }
+  elEdit.addEventListener('pointerdown', function (e) {
+    var h = e.target.closest('.handle');
+    if (!h) return;
+    e.preventDefault();
+    var li = h.closest('.erow');
+    li.classList.add('dragging');
+    function move(ev) {
+      var y = ev.clientY;
+      if (y < 60) window.scrollBy(0, -12);
+      else if (y > window.innerHeight - 60) window.scrollBy(0, 12);
+      var before = null;
+      var rows = Array.prototype.filter.call(elEdit.children, function (r) { return r !== li; });
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i].getBoundingClientRect();
+        if (y < r.top + r.height / 2) { before = rows[i]; break; }
+      }
+      if (before) { if (li.nextSibling !== before) elEdit.insertBefore(li, before); }
+      else if (elEdit.lastChild !== li) elEdit.appendChild(li);
+    }
+    function end() {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      li.classList.remove('dragging');
+      commitOrder();
+    }
+    // listen on the whole window: moving the row in the page would otherwise drop the drag
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+  elEdit.addEventListener('keydown', function (e) {
+    var h = e.target.closest('.handle');
+    if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    var li = h.closest('.erow');
+    if (e.key === 'ArrowUp' && li.previousElementSibling) elEdit.insertBefore(li, li.previousElementSibling);
+    else if (e.key === 'ArrowDown' && li.nextElementSibling) elEdit.insertBefore(li.nextElementSibling, li);
+    h.focus();
+    commitOrder();
+  });
+
+  // Add from the paste box: one name per line
+  document.getElementById('add-btn').addEventListener('click', function () {
+    var box = document.getElementById('add-box');
+    var have = new Set(state.clients.map(function (c) { return c.name.toLowerCase(); }));
+    var added = 0, skipped = 0;
+    box.value.split(/\r?\n/).forEach(function (line) {
+      // tidy up pasted bullets or numbering like "- Name", "• Name", "1. Name"
+      var name = line.replace(/^\s*(?:[-*•·–]|\d+[.)])\s+/, '').trim();
+      if (!name) return;
+      if (have.has(name.toLowerCase())) { skipped++; return; }
+      have.add(name.toLowerCase());
+      state.clients.push({ id: newId(), name: name, pub: null, added: todayStr() });
+      added++;
+    });
+    save();
+    box.value = '';
+    var msg = added ? 'Added ' + added + '.' : 'Nothing new to add.';
+    if (skipped) msg += ' ' + skipped + ' already on your list.';
+    document.getElementById('add-flash').textContent = msg;
+    renderEdit();
+  });
+
+  // ---------- Switching screens ----------
+  function route() {
+    checkNewDay();
+    var v = location.hash === '#edit' ? 'edit' : 'today';
+    document.getElementById('view-today').hidden = v !== 'today';
+    document.getElementById('view-edit').hidden = v !== 'edit';
+    document.getElementById('add-flash').textContent = '';
+    if (v === 'edit') renderEdit(); else renderToday();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  // A tab left open overnight: check for a new day when you come back, and once a minute.
+  function refreshIfNewDay() { if (checkNewDay() && location.hash !== '#edit') renderToday(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshIfNewDay(); });
+  window.addEventListener('focus', refreshIfNewDay);
+  setInterval(refreshIfNewDay, 60 * 1000);
+
+  // Another tab changed the data: pick up the changes.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return;
+    state = load();
+    if (location.hash !== '#edit') renderToday();
+  });
+
+  route();
+})();
+</script>
+</body>
+</html>
