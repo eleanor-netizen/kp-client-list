@@ -820,12 +820,15 @@
         pub.title = 'Next book';
         notes.appendChild(pub);
       }
-      var a = agoNote(c, last, todayN);
-      var ago = document.createElement('span');
-      ago.className = 'ago' + (a.stale ? ' stale' : '');
-      ago.textContent = a.text;
-      ago.title = 'Last crossed off';
-      notes.appendChild(ago);
+      // The last-touched note only shows when sorting by Last touched, to keep the page uncluttered.
+      if (current === 'touched') {
+        var a = agoNote(c, last, todayN);
+        var ago = document.createElement('span');
+        ago.className = 'ago' + (a.stale ? ' stale' : '');
+        ago.textContent = a.text;
+        ago.title = 'Last crossed off';
+        notes.appendChild(ago);
+      }
       entry.appendChild(name);
       entry.appendChild(notes);
 

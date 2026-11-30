@@ -27,6 +27,8 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2â€
 - Faint "last touched" note per name, from past pages: "today" / "yesterday" / "N days" / "never".
   Soft highlight at 7+ days ("never" is highlighted only once the client has been on the list 7+ days).
   The note hides once the client is crossed off today.
+  **Only shown when the order is "Last touched"** (owner's request, to cut clutter). In "My order" and "Pub date",
+  a line shows just the name and the pub date.
 - Counter: "7 of 12 done".
 - **Tear off page**: no confirmation. Saves a snapshot of today's page to past pages (newest first)
   and starts a fresh page (nothing crossed, no asterisks, today's date).
