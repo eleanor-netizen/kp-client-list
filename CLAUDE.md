@@ -19,6 +19,10 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2â€
 - Three things: **client list**, **today's page**, **past pages**.
 - Tap a name to cross it off (animated pen stroke), and tap again to undo. Crossed-off names stay in place.
 - Compact list (owner asked to see more at once): 40px rows, 21px handwriting names, 12px notes.
+- **Two columns on today's page** (laptop, window 820px+ wide): the sheet widens to 1060px and the list flows
+  down the left column, then down the right (CSS columns, so the reading order is still the list order).
+  Each column has its own red margin line beside the asterisk spot. Edit list and Past pages stay one narrow column.
+  Dragging works across columns (drop next to the nearest row).
 - Asterisk spot left of each name: tap for a bold `*` (priority today). Visual flag only, no reordering.
 - Faint "last touched" note per name, from past pages: "today" / "yesterday" / "N days" / "never".
   Soft highlight at 7+ days ("never" is highlighted only once the client has been on the list 7+ days).

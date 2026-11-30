@@ -17,7 +17,7 @@
     --ink: #22314a;
     --faint: #8f8a78;
     --rule: #cfdcea;
-    --margin: #e9aaa4;
+    --margin: #edbab1;
     --stale-bg: #f8e2b8;
     --stale-ink: #8a5a14;
     --binding: #5b4a3a;
@@ -41,6 +41,20 @@
     margin: 0 auto;
     position: relative;
   }
+  /* Today's page on a laptop: a wider sheet with the list in two columns,
+     reading down the left column and then down the right. */
+  @media (min-width: 820px) {
+    .pad.wide { max-width: 1060px; }
+    .two-col .list {
+      column-count: 2;
+      column-gap: 0;
+      column-rule: 1px solid var(--rule);
+    }
+    .two-col .row { break-inside: avoid; }
+    /* each column gets its own red margin line beside the asterisk spot */
+    .two-col .star { box-shadow: 1.5px 0 0 var(--margin); position: relative; z-index: 1; }
+    .two-col .foot { max-width: 560px; }
+  }
   .binding {
     height: 22px;
     background: var(--binding);
@@ -62,7 +76,6 @@
     left: 52px;
     width: 1.5px;
     background: var(--margin);
-    opacity: .8;
     pointer-events: none;
   }
   .sheet-head {
@@ -498,7 +511,7 @@
   <div class="binding"></div>
 
   <!-- ===== Today's page ===== -->
-  <main class="sheet" id="view-today">
+  <main class="sheet two-col" id="view-today">
     <div class="sheet-head">
       <h1 class="date" id="today-date"></h1>
       <div class="counter" id="counter"></div>
@@ -917,16 +930,24 @@
     li.classList.add('lifted');
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
   }
-  function moveDrag(y) {
+  // Works with one or two columns: find the row under (or nearest to) the pointer,
+  // then drop above or below it depending on which half the pointer is in.
+  function moveDrag(x, y) {
     if (y < 50) window.scrollBy(0, -10);
     else if (y > window.innerHeight - 50) window.scrollBy(0, 10);
     var rows = Array.prototype.filter.call(elList.children, function (r) { return r !== dragRow; });
-    var before = null;
+    if (!rows.length) return;
+    var target = null, best = Infinity, tr = null;
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i].getBoundingClientRect();
-      if (y < r.top + r.height / 2) { before = rows[i]; break; }
+      var dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      var dist = dx * dx * 4 + dy * dy; // prefer rows in the same column
+      if (dist < best) { best = dist; target = rows[i]; tr = r; }
     }
-    if (before) { if (dragRow.nextSibling !== before) elList.insertBefore(dragRow, before); }
+    var ref = y < tr.top + tr.height / 2 ? target : target.nextSibling;
+    if (ref === dragRow) return;
+    if (ref) { if (dragRow.nextSibling !== ref) elList.insertBefore(dragRow, ref); }
     else if (elList.lastChild !== dragRow) elList.appendChild(dragRow);
   }
   function endDrag(isTouch) {
@@ -955,7 +976,7 @@
         startDrag(li);
       }
       ev.preventDefault();
-      moveDrag(ev.clientY);
+      moveDrag(ev.clientX, ev.clientY);
     }
     function up() {
       window.removeEventListener('pointermove', mv);
@@ -980,7 +1001,7 @@
   }, { passive: true });
   elList.addEventListener('touchmove', function (e) {
     var t = e.touches[0];
-    if (dragRow) { e.preventDefault(); moveDrag(t.clientY); return; }
+    if (dragRow) { e.preventDefault(); moveDrag(t.clientX, t.clientY); return; }
     if (holdTimer && touchFrom && Math.abs(t.clientX - touchFrom.x) + Math.abs(t.clientY - touchFrom.y) > 10) {
       clearTimeout(holdTimer); holdTimer = null; // it's a scroll, not a hold
     }
@@ -1367,6 +1388,7 @@
     checkNewDay();
     var v = currentView();
     document.getElementById('view-today').hidden = v !== 'today';
+    document.querySelector('.pad').classList.toggle('wide', v === 'today');
     document.getElementById('view-edit').hidden = v !== 'edit';
     document.getElementById('view-past').hidden = v !== 'past';
     document.getElementById('add-flash').textContent = '';
