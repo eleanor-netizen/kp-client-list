@@ -24,6 +24,9 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2�
   Each column has its own red margin line beside the asterisk spot. Edit list and Past pages stay one narrow column.
   Dragging works across columns (drop next to the nearest row).
 - Asterisk spot left of each name: tap for a bold `*` (priority today). Visual flag only, no reordering.
+  **Priority highlight** (owner's request): a priority name also gets a highlighter swipe behind it. Tapping the
+  asterisk cycles off → yellow → green → pink → off. Colors are just visual, with no meaning attached.
+  The swipe sits under the pen stroke, so crossed-off priority names show both. Past pages keep each name's color.
 - Faint "last touched" note per name, from past pages: "today" / "yesterday" / "N days" / "never".
   Soft highlight at 7+ days ("never" is highlighted only once the client has been on the list 7+ days).
   The note hides once the client is crossed off today.
@@ -82,8 +85,9 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2�
 ```
 { version, order: "mine"|"pub"|"touched", reversed: { pub: bool, touched: bool }, pastView: "pages"|"clients",
   clients: [{ id, name, pub: "YYYY-MM"|null, added: "YYYY-MM-DD" }],
-  today:   { date, crossed: [id], starred: [id] },
-  past:    [{ date, tornAt, clients: [{ id, name, crossed, starred }] }] }   // newest first
+  today:   { date, crossed: [id], starred: [id], hl: { id: 1|2|3 } },   // hl: 1 yellow, 2 green, 3 pink
+  past:    [{ date, tornAt, clients: [{ id, name, crossed, starred, hl? }] }] }   // newest first
+// Older data with no hl defaults to yellow (1).
 ```
 Everything loaded passes through `normalize()`. Unreadable saved data is set aside under another key, never discarded.
 
