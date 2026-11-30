@@ -99,6 +99,8 @@
     cursor: pointer;
     color: var(--faint);
   }
+  .order-switch .dir { font-size: 13px; }
+  .order-switch .opt { white-space: nowrap; }
   .order-switch button[aria-pressed="true"] {
     color: var(--ink);
     text-decoration: underline;
@@ -367,8 +369,9 @@
     </div>
     <div class="order-switch" id="order-switch" hidden>
       Order:
-      <button type="button" data-order="mine">My order</button> ·
-      <button type="button" data-order="pub">Pub date</button>
+      <button type="button" data-order="mine">My order</button>
+      <span class="opt pub-opt">· <button type="button" data-order="pub">Pub date</button></span>
+      <span class="opt">· <button type="button" data-order="touched">Last touched</button></span>
     </div>
     <ul class="list" id="today-list"></ul>
     <div class="empty" id="today-empty" hidden>
@@ -432,7 +435,7 @@
     return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
   function freshPage() { return { date: todayStr(), crossed: [], starred: [] }; }
-  function defaults() { return { version: 1, clients: [], today: freshPage(), past: [], order: 'mine' }; }
+  function defaults() { return { version: 1, clients: [], today: freshPage(), past: [], order: 'mine', reversed: { pub: false, touched: false } }; }
 
   function isDateStr(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
   function isPubStr(s) { return typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s); }
@@ -467,7 +470,10 @@
         };
       });
     }
-    out.order = s.order === 'pub' ? 'pub' : 'mine';
+    out.order = (s.order === 'pub' || s.order === 'touched') ? s.order : 'mine';
+    if (s.reversed && typeof s.reversed === 'object') {
+      out.reversed = { pub: !!s.reversed.pub, touched: !!s.reversed.touched };
+    }
     return out;
   }
 
@@ -541,14 +547,29 @@
     var p = pub.split('-');
     return MONTHS[Number(p[1]) - 1] + ' ' + p[0];
   }
-  function orderedClients() {
+  // Sort words shown on the switch, for the normal and the flipped direction.
+  var DIR_WORDS = {
+    pub: ['soonest first', 'latest first'],
+    touched: ['longest ago first', 'most recent first']
+  };
+  function orderedClients(last) {
     var list = state.clients.slice();
+    var rev = state.reversed[state.order] ? -1 : 1;
     if (state.order === 'pub' && list.some(function (c) { return c.pub; })) {
-      // soonest first; clients with no date go to the bottom (sort is stable, so ties keep my order)
+      // Normal: soonest first. Clients with no date always go to the bottom.
+      // (Sort is stable, so ties keep my order.)
       list.sort(function (a, b) {
-        var ka = a.pub ? Number(a.pub.replace('-', '')) : Infinity;
-        var kb = b.pub ? Number(b.pub.replace('-', '')) : Infinity;
-        return ka - kb;
+        if (!a.pub || !b.pub) return (a.pub ? 0 : 1) - (b.pub ? 0 : 1);
+        return rev * (Number(a.pub.replace('-', '')) - Number(b.pub.replace('-', '')));
+      });
+    } else if (state.order === 'touched') {
+      // Normal: longest ago first, with "never" counting as longest ago.
+      // Uses past pages only, so crossing someone off today never makes the list jump.
+      list.sort(function (a, b) {
+        var ka = last.has(a.id) ? last.get(a.id) : -Infinity;
+        var kb = last.has(b.id) ? last.get(b.id) : -Infinity;
+        if (ka === kb) return 0;
+        return rev * (ka < kb ? -1 : 1);
       });
     }
     return list;
@@ -570,13 +591,26 @@
     var hasPub = state.clients.some(function (c) { return c.pub; });
 
     var sw = document.getElementById('order-switch');
-    sw.hidden = !hasPub;
+    sw.hidden = state.clients.length < 2;
+    sw.querySelector('.pub-opt').hidden = !hasPub;
+    var current = (state.order === 'pub' && !hasPub) ? 'mine' : state.order;
     sw.querySelectorAll('button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.order === state.order));
+      var o = b.dataset.order, on = o === current;
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = { mine: 'My order', pub: 'Pub date', touched: 'Last touched' }[o];
+      if (on && DIR_WORDS[o]) {
+        var d = document.createElement('span');
+        d.className = 'dir';
+        d.textContent = ' (' + DIR_WORDS[o][state.reversed[o] ? 1 : 0] + ')';
+        b.appendChild(d);
+        b.title = 'Tap again to flip';
+      } else {
+        b.removeAttribute('title');
+      }
     });
 
     elList.textContent = '';
-    orderedClients().forEach(function (c) {
+    orderedClients(last).forEach(function (c) {
       var li = document.createElement('li');
       li.className = 'row';
       li.dataset.id = c.id;
@@ -658,7 +692,10 @@
   document.getElementById('order-switch').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-order]');
     if (!b) return;
-    state.order = b.dataset.order;
+    var o = b.dataset.order;
+    // tapping the order you're already on flips its direction
+    if (o === state.order && DIR_WORDS[o]) state.reversed[o] = !state.reversed[o];
+    state.order = o;
     save();
     renderToday();
   });

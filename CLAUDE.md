@@ -10,7 +10,7 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2鈥
 - Plain HTML/CSS/JS in a single `index.html`. No frameworks, no build step, no server, no database.
 - Hosted on GitHub Pages from the `main` branch, root folder: https://eleanor-netizen.github.io/kp-client-list/
 - Main screen shows only: date, the list (asterisk spot, name, faint notes), counter,
-  "Tear off page", "Past pages", "Edit list", plus the small "Order: My order 路 Pub date" switch.
+  "Tear off page", "Past pages", "Edit list", plus the small "Order: My order 路 Pub date 路 Last touched" switch.
   No menus, sidebars or icons to decode.
 
 ## How it works
@@ -34,8 +34,15 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2鈥
 ## Publication dates (deliberate exception to "no dates/categories", requested by the owner)
 - Clients are authors. Each client has **one** optional "next book" month/year (`pub: "YYYY-MM"`), set on Edit list.
 - Shown as faint text (e.g. "Mar 2027") next to the name on today's page.
-- Small "Order: My order 路 Pub date" switch on today's page (only shown when at least one client has a date).
-  Pub date order is soonest first, clients with no date go at the bottom, and ties keep the list order. The choice is remembered.
+
+## Order switch (today's page)
+- "Order: My order 路 Pub date 路 Last touched", shown when there are 2+ clients. "Pub date" only appears when a client has a date.
+- Tapping the active option again flips its direction. The direction is shown in words next to it:
+  Pub date "(soonest first)" / "(latest first)", and Last touched "(longest ago first)" / "(most recent first)".
+- Clients with no pub date always go at the bottom. In Last touched order, "never" counts as longest ago.
+  Ties keep the list order.
+- Last touched order uses past pages only, so crossing someone off today never makes the list jump.
+- The chosen order, and each option's direction, is remembered (`order`, `reversed: {pub, touched}`).
 
 ## Edit list
 - Paste box: one name per line, then "Add to list". Strips bullets and numbering, and skips duplicates (case-insensitive).
@@ -43,7 +50,7 @@ Explain things in plain English, no jargon; when a decision is needed, offer 2鈥
 
 ## Data (localStorage key `dailyClientChecklist.v1`)
 ```
-{ version, order: "mine"|"pub",
+{ version, order: "mine"|"pub"|"touched", reversed: { pub: bool, touched: bool },
   clients: [{ id, name, pub: "YYYY-MM"|null, added: "YYYY-MM-DD" }],
   today:   { date, crossed: [id], starred: [id] },
   past:    [{ date, tornAt, clients: [{ id, name, crossed, starred }] }] }   // newest first
@@ -55,5 +62,5 @@ Accounts/sync, reminders/notifications, priority levels beyond one asterisk, not
 multiple lists/categories, charts or stats beyond the Clients view.
 
 ## Build status
-- [x] Core: today's page, cross off, asterisks, tear off (saved), Edit list with paste box, pub dates + order switch
+- [x] Core: today's page, cross off, asterisks, tear off (saved), Edit list with paste box, pub dates + order switch (my order / pub date / last touched, flippable)
 - [ ] Past pages (Pages view + Clients view), tear-off animation, "All done" moment, Export/Import backup
