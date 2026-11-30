@@ -23,7 +23,7 @@
     --binding: #5b4a3a;
     --hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
     --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
-    --row: 52px;
+    --row: 40px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -66,7 +66,7 @@
     pointer-events: none;
   }
   .sheet-head {
-    padding: 22px 18px 10px 66px;
+    padding: 16px 18px 8px 66px;
     border-bottom: 1px solid var(--rule);
     display: flex;
     flex-wrap: wrap;
@@ -76,7 +76,7 @@
   }
   .date {
     font-family: var(--hand);
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1.1;
     margin: 0;
     font-weight: normal;
@@ -87,7 +87,7 @@
     white-space: nowrap;
   }
   .order-switch {
-    padding: 8px 18px 6px 66px;
+    padding: 3px 18px 2px 66px;
     font-size: 14px;
     color: var(--faint);
     border-bottom: 1px solid var(--rule);
@@ -115,6 +115,18 @@
     align-items: stretch;
     min-height: var(--row);
     border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* the row you're dragging in "My order" */
+  .row.lifted {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    transform: scale(1.015);
+    transition: transform .12s, box-shadow .12s;
   }
   .star {
     flex: 0 0 52px;
@@ -122,9 +134,9 @@
     border: 0;
     cursor: pointer;
     font-family: var(--serif);
-    font-size: 30px;
+    font-size: 24px;
     line-height: 1;
-    padding: 10px 0 0;
+    padding: 8px 0 0;
     color: var(--ink);
     opacity: .14;
     -webkit-tap-highlight-color: transparent;
@@ -138,7 +150,7 @@
     border: 0;
     text-align: left;
     cursor: pointer;
-    padding: 10px 16px 8px 14px;
+    padding: 6px 16px 4px 14px;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -147,24 +159,24 @@
   }
   .name {
     font-family: var(--hand);
-    font-size: 25px;
-    line-height: 1.25;
+    font-size: 21px;
+    line-height: 1.2;
     /* the pen stroke: a background line that grows from left to right */
     background-image: linear-gradient(var(--ink), var(--ink));
     background-repeat: no-repeat;
     background-position: 0 60%;
-    background-size: 0% 2.5px;
+    background-size: 0% 2px;
     transition: background-size .32s ease-out, color .32s;
   }
   .row.crossed .name {
-    background-size: 100% 2.5px;
+    background-size: 100% 2px;
     color: #5b6678;
   }
   .row.starred .name { font-weight: bold; }
   .notes {
     display: inline-flex;
     gap: 10px;
-    font-size: 13px;
+    font-size: 12px;
     color: var(--faint);
     white-space: nowrap;
   }
@@ -185,7 +197,7 @@
   .empty a { color: var(--ink); }
 
   .foot {
-    padding: 26px 18px 0 66px;
+    padding: 20px 18px 0 66px;
   }
   .tear {
     display: block;
@@ -216,7 +228,7 @@
   .view-title {
     font-family: var(--hand);
     font-weight: normal;
-    font-size: 30px;
+    font-size: 26px;
     margin: 0;
   }
   .section {
@@ -467,7 +479,8 @@
     .stamp { top: 66px; right: 12px; }
     .entry { padding-left: 12px; padding-right: 10px; }
     .erow { grid-template-columns: 40px 1fr auto; padding-right: 12px; }
-    .date, .view-title { font-size: 26px; }
+    .date, .view-title { font-size: 24px; }
+    .name { font-size: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
@@ -871,6 +884,7 @@
   }
 
   elList.addEventListener('click', function (e) {
+    if (Date.now() < ignoreClicksUntil) return; // the click that ends a drag
     var li = e.target.closest('.row');
     if (!li) return;
     if (checkNewDay()) { renderToday(); return; } // page went stale while open
@@ -888,6 +902,93 @@
     }
     save();
   });
+
+  // ---------- Drag to reorder on today's page (only in "My order") ----------
+  // Mouse: press on a name and drag. Touch: press and hold a name until it lifts, then drag.
+  // A quick tap still crosses off, and a quick swipe still scrolls the page.
+  var dragRow = null, ignoreClicksUntil = 0, holdTimer = null, touchFrom = null;
+
+  function myOrderActive() {
+    return state.order === 'mine' ||
+      (state.order === 'pub' && !state.clients.some(function (c) { return c.pub; }));
+  }
+  function startDrag(li) {
+    dragRow = li;
+    li.classList.add('lifted');
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+  }
+  function moveDrag(y) {
+    if (y < 50) window.scrollBy(0, -10);
+    else if (y > window.innerHeight - 50) window.scrollBy(0, 10);
+    var rows = Array.prototype.filter.call(elList.children, function (r) { return r !== dragRow; });
+    var before = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (y < r.top + r.height / 2) { before = rows[i]; break; }
+    }
+    if (before) { if (dragRow.nextSibling !== before) elList.insertBefore(dragRow, before); }
+    else if (elList.lastChild !== dragRow) elList.appendChild(dragRow);
+  }
+  function endDrag(isTouch) {
+    if (!dragRow) return;
+    dragRow.classList.remove('lifted');
+    dragRow = null;
+    // In "My order" the page shows the whole list in list order, so the page order is the new list order.
+    var byId = {};
+    state.clients.forEach(function (c) { byId[c.id] = c; });
+    var ids = Array.prototype.map.call(elList.children, function (li) { return li.dataset.id; });
+    var reordered = ids.map(function (id) { return byId[id]; }).filter(Boolean);
+    if (reordered.length === state.clients.length) { state.clients = reordered; save(); }
+    // swallow only the click the browser sends as the drag ends
+    ignoreClicksUntil = Date.now() + (isTouch ? 400 : 60);
+  }
+
+  // Mouse
+  elList.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !myOrderActive()) return;
+    var entry = e.target.closest('.entry');
+    if (!entry) return;
+    var li = entry.closest('.row'), sx = e.clientX, sy = e.clientY;
+    function mv(ev) {
+      if (!dragRow) {
+        if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
+        startDrag(li);
+      }
+      ev.preventDefault();
+      moveDrag(ev.clientY);
+    }
+    function up() {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      endDrag(false);
+    }
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
+
+  // Touch: press and hold
+  elList.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1 || !myOrderActive()) return;
+    var entry = e.target.closest('.entry');
+    if (!entry) return;
+    var t = e.touches[0], li = entry.closest('.row');
+    touchFrom = { x: t.clientX, y: t.clientY };
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () { holdTimer = null; startDrag(li); }, 450);
+  }, { passive: true });
+  elList.addEventListener('touchmove', function (e) {
+    var t = e.touches[0];
+    if (dragRow) { e.preventDefault(); moveDrag(t.clientY); return; }
+    if (holdTimer && touchFrom && Math.abs(t.clientX - touchFrom.x) + Math.abs(t.clientY - touchFrom.y) > 10) {
+      clearTimeout(holdTimer); holdTimer = null; // it's a scroll, not a hold
+    }
+  }, { passive: false });
+  function touchDone() { clearTimeout(holdTimer); holdTimer = null; endDrag(true); }
+  elList.addEventListener('touchend', touchDone);
+  elList.addEventListener('touchcancel', touchDone);
+  elList.addEventListener('contextmenu', function (e) { if (myOrderActive()) e.preventDefault(); });
 
   document.getElementById('order-switch').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-order]');
